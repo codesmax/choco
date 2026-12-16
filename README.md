@@ -13,6 +13,24 @@ This repo contains two products that share a common core:
 
 Both apps consume **chococore** — the platform-agnostic package that handles conversation logic, LLM providers, session memory, and prompts.
 
+## Privacy
+
+Choco runs on hardware you own, keeps its memory on your disk, and uses your API keys — but it is not an offline system: a third party processes your child's speech. Both products share `chococore`, so this applies to either.
+
+**What leaves the device**
+
+- **Live audio** streams to the voice provider selected in `config.yml` (`provider`: `openai` by default, or `google` / `ultravox`), using the API key named by `providers.<name>.api_key_env` in `.env`.
+- **Session transcripts** — the child's speech as transcribed, plus the tutor's replies — go to **OpenAI** at the end of every session for summarization. This happens regardless of the `provider` setting: `summary_model` in `config.yml` picks the model (`gpt-4.1-nano` by default), while the endpoint and key are fixed to `api.openai.com/v1/responses` and `OPENAI_API_KEY`. The transcript is trimmed to the last `summary.max_chars` characters (20,000 by default) before sending. With no `OPENAI_API_KEY` set, summarization is skipped entirely.
+
+**What stays local**
+
+- Session memory is written to `data/memory_<profile>.yml` (gitignored): the summary, progress notes, and recently used jokes, vocab, stories, facts, and topics — plus up to 10 verbatim user utterances, which is what gets stored when summarization is unavailable.
+- Full transcripts are not saved to disk, but they do pass through the logs (`You said: …` / `Choco says: …`) — on the Pi, `sudo journalctl -u chocopi` shows them.
+
+**Keys and rotation**
+
+Provider API keys live in `.env` (gitignored, never committed). Rotate a key at the provider, update `.env`, and restart the service — keys are read once at startup.
+
 ---
 
 ## chocopi — Raspberry Pi Kiosk
